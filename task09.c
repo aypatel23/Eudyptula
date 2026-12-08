@@ -116,7 +116,7 @@ static struct kobj_attribute foo_attribute =
 	__ATTR(foo, 0644, foo_show, foo_store);
 
 /* --- Attribute Group --- */
-
+/*
 static struct attribute *eudyptula_attrs[] = {
 	&id_attribute.attr,
 	&jiffies_attribute.attr,
@@ -127,6 +127,7 @@ static struct attribute *eudyptula_attrs[] = {
 static struct attribute_group attr_group = {
 	.attrs = eudyptula_attrs,
 };
+*/
 
 /* Module Init and Exit */
 static int __init task09_init(void)
@@ -148,16 +149,38 @@ static int __init task09_init(void)
 	 * Create /sys/kernel/debug/eudyptula/{id, jiffies, foo}
 	 * Mode 0644 makes it writable only by root but readable by anyone.
 	 */
+	/*
+	   ret = sysfs_create_group(eudyptula_kobj, &attr_group);
+	   if (ret) {
+	   kobject_put(eudyptula_kobj);
+	   kfree(foo_buf);
+	   return ret;
+	   }
+	   */ 
+	// Adding separate files
+	ret = sysfs_create_file(eudyptula_kobj, &id_attribute.attr);
+	if (ret)
+		goto err_id;
 
-	ret = sysfs_create_group(eudyptula_kobj, &attr_group);
-	if (ret) {
-		kobject_put(eudyptula_kobj);
-		kfree(foo_buf);
-		return ret;
-	}
+	ret = sysfs_create_file(eudyptula_kobj, &jiffies_attribute.attr);
+	if (ret)
+		goto err_jiffies;
+
+	ret = sysfs_create_file(eudyptula_kobj, &foo_attribute.attr);
+	if (ret)
+		goto err_foo;
 
 	pr_info("task09: Sysfs entry /sys/kernel/debug/eduptula/{id,jiffies,foo} created\n");
 	return 0;
+
+err_foo:
+	sysfs_remove_file(eudyptula_kobj, &id_attribute.attr);
+err_jiffies:
+	sysfs_remove_file(eudyptula_kobj, &id_attribute.attr);
+err_id:
+	kobject_put(eudyptula_kobj);
+	kfree(foo_buf);
+	return ret;
 }
 
 static void __exit task09_exit(void)
@@ -166,6 +189,11 @@ static void __exit task09_exit(void)
 	 * kobject_put() decrements refcount to 0, automatically removes
 	 * all sysfs attribute files and the directory, and frees the kobject.
 	 */
+
+	sysfs_remove_file(eudyptula_kobj, &foo_attribute.attr);
+	sysfs_remove_file(eudyptula_kobj, &jiffies_attribute.attr);
+	sysfs_remove_file(eudyptula_kobj, &id_attribute.attr);
+
 	kobject_put(eudyptula_kobj);
 	kfree(foo_buf);
 	pr_info("task09: Sysfs entries removed and memory freed\n");
